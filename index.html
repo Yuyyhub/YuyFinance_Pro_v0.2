@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YuyFinance Pro - Kendali Penuh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #020617;
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.25rem;
+        }
+
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-radius: 0.75rem;
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+            transition: transform 0.2s;
+        }
+
+        .btn-primary:active { transform: scale(0.95); }
+
+        #star-field {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        input, select {
+            background: rgba(30, 41, 59, 0.5) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <canvas id="star-field"></canvas>
+
+    <!-- Layar Login -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 px-4">
+        <div class="glass-panel p-8 w-full max-w-md border-t-4 border-fuchsia-500 shadow-2xl text-center">
+            <div class="mb-8">
+                <div class="w-20 h-20 bg-fuchsia-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-fuchsia-500/30">
+                    <i class="fas fa-user-shield text-4xl text-fuchsia-400"></i>
+                </div>
+                <h1 class="text-3xl font-black tracking-tight text-white">YUY FINANCE <span class="text-fuchsia-500">PRO</span></h1>
+                <p class="text-slate-400 text-sm mt-1">Sistem Manajemen Keuangan Pribadi</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="text-[10px] uppercase font-bold text-slate-500 block mb-1 text-left ml-2">Nama Pengguna</label>
+                    <input type="text" id="userName" placeholder="Siapa nama Anda?" class="w-full p-4 rounded-xl text-center font-semibold" required>
+                </div>
+                <div>
+                    <label class="text-[10px] uppercase font-bold text-slate-500 block mb-1 text-left ml-2">Kode Rahasia</label>
+                    <input type="password" id="passCode" placeholder="••••••" class="w-full p-4 rounded-xl text-center text-xl tracking-widest font-mono" required>
+                </div>
+                <button type="submit" class="w-full btn-primary p-4 rounded-xl font-bold text-lg mt-4 shadow-lg">MASUK SISTEM</button>
+            </form>
+            <p id="errorMsg" class="text-red-400 text-xs mt-4 hidden italic font-medium"><i class="fas fa-exclamation-triangle mr-1"></i> Kode rahasia salah!</p>
+        </div>
+    </div>
+
+    <!-- Layout Utama -->
+    <div id="appContainer" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-80 bg-slate-900/50 border-r border-white/5 flex flex-col relative z-50">
+            <div class="p-6">
+                <div class="flex items-center space-x-3 mb-10">
+                    <div class="w-10 h-10 bg-fuchsia-600 rounded-lg flex items-center justify-center shadow-lg shadow-fuchsia-500/20">
+                        <i class="fas fa-bolt text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-black text-xl leading-none italic">YUY FINANCE</h2>
+                        <span class="text-[10px] text-fuchsia-400 font-bold uppercase tracking-widest">Version 2.0 Pro</span>
+                    </div>
+                </div>
+
+                <nav class="space-y-1 mb-10">
+                    <button onclick="navigate('dashboard')" id="nav-dashboard" class="sidebar-item active w-full flex items-center px-4 py-3 text-sm font-semibold">
+                        <i class="fas fa-th-large mr-3 w-5"></i> Ringkasan
+                    </button>
+                    <button onclick="navigate('transactions')" id="nav-transactions" class="sidebar-item w-full flex items-center px-4 py-3 text-sm font-semibold text-slate-400 hover:bg-white/5">
+                        <i class="fas fa-wallet mr-3 w-5"></i> Catat Transaksi
+                    </button>
+                    <button onclick="navigate('budgeting')" id="nav-budgeting" class="sidebar-item w-full flex items-center px-4 py-3 text-sm font-semibold text-slate-400 hover:bg-white/5">
+                        <i class="fas fa-adjust mr-3 w-5"></i> Atur Anggaran
+                    </button>
+                    <button onclick="navigate('reports')" id="nav-reports" class="sidebar-item w-full flex items-center px-4 py-3 text-sm font-semibold text-slate-400 hover:bg-white/5">
+                        <i class="fas fa-chart-pie mr-3 w-5"></i> Laporan Grafik
+                    </button>
+                </nav>
+
+                <div class="space-y-3">
+                    <div class="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl">
+                        <p class="text-[10px] font-bold text-emerald-400 uppercase">Pemasukan</p>
+                        <h3 id="statIn" class="text-xl font-bold">Rp 0</h3>
+                    </div>
+                    <div class="bg-rose-500/10 border border-rose-500/20 p-4 rounded-2xl">
+                        <p class="text-[10px] font-bold text-rose-400 uppercase">Pengeluaran</p>
+                        <h3 id="statOut" class="text-xl font-bold">Rp 0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto p-6 border-t border-white/5">
+                <button onclick="logout()" class="flex items-center text-slate-500 hover:text-white text-sm font-medium transition">
+                    <i class="fas fa-power-off mr-2"></i> Log Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- AREA KONTEN -->
+        <main class="flex-1 overflow-y-auto custom-scroll relative p-8">
+            
+            <!-- Dashboard -->
+            <div id="dashboard" class="view space-y-8">
+                <div>
+                    <h1 class="text-3xl font-bold">Halo, <span id="displayName" class="text-fuchsia-400">Juragan</span>! 👋</h1>
+                    <p class="text-slate-400" id="dateDisplay"></p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="glass-panel p-6">
+                        <h3 class="font-bold text-lg mb-6 flex items-center">
+                            <i class="fas fa-clock-rotate-left mr-2 text-fuchsia-500"></i> Aliran Dana Terakhir
+                        </h3>
+                        <table class="w-full text-left">
+                            <tbody id="recentTable"></tbody>
+                        </table>
+                    </div>
+                    <div class="glass-panel p-6 flex flex-col items-center justify-center text-center">
+                        <h3 class="font-bold text-lg mb-4">Statistik Mini</h3>
+                        <div class="w-56 h-56">
+                            <canvas id="dashChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaksi -->
+            <div id="transactions" class="view hidden space-y-8">
+                <h1 class="text-3xl font-bold">Catat Transaksi</h1>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="glass-panel p-8 border-l-4 border-emerald-500">
+                        <h3 class="text-xl font-bold mb-6 text-emerald-400">Pemasukan</h3>
+                        <form onsubmit="addTx(event, 'in')" class="space-y-4">
+                            <input type="text" id="inCat" placeholder="Sumber Duit" class="w-full p-4 rounded-xl" required list="inList">
+                            <datalist id="inList">
+                                <option value="Gaji">
+                                <option value="Bonus">
+                                <option value="Jualan">
+                            </datalist>
+                            <input type="number" id="inAmt" placeholder="Jumlah (Rp)" class="w-full p-4 rounded-xl" required>
+                            <input type="date" id="inDate" class="w-full p-4 rounded-xl" required>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-xl font-bold">SIMPAN</button>
+                        </form>
+                    </div>
+                    <div class="glass-panel p-8 border-l-4 border-rose-500">
+                        <h3 class="text-xl font-bold mb-6 text-rose-400">Pengeluaran</h3>
+                        <form onsubmit="addTx(event, 'out')" class="space-y-4">
+                            <select id="outCat" class="w-full p-4 rounded-xl" required></select>
+                            <input type="number" id="outAmt" placeholder="Jumlah (Rp)" class="w-full p-4 rounded-xl" required>
+                            <input type="date" id="outDate" class="w-full p-4 rounded-xl" required>
+                            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 py-4 rounded-xl font-bold">SIMPAN</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anggaran -->
+            <div id="budgeting" class="view hidden space-y-8">
+                <div class="flex justify-between items-center">
+                    <h1 class="text-3xl font-bold">Atur Anggaran</h1>
+                    <button onclick="openBudgetModal()" class="btn-primary px-6 py-3 rounded-xl font-bold">
+                        <i class="fas fa-plus mr-2"></i> TAMBAH SEKTOR
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="budgetGrid"></div>
+            </div>
+
+            <!-- Laporan -->
+            <div id="reports" class="view hidden space-y-8">
+                <div class="flex justify-between items-center">
+                    <h1 class="text-3xl font-bold">Laporan Grafik</h1>
+                    <button onclick="exportPDF()" class="bg-slate-700 hover:bg-slate-600 px-6 py-3 rounded-xl font-bold text-sm transition">
+                        <i class="fas fa-download mr-2"></i> PDF
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <div class="lg:col-span-5 glass-panel p-8">
+                        <h3 class="font-bold text-xl mb-8 text-center text-fuchsia-400">Pie Chart Kategori</h3>
+                        <div class="w-full h-[350px]">
+                            <canvas id="mainPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-7 glass-panel p-8 flex flex-col h-[500px]">
+                        <h3 class="font-bold text-xl mb-8">Data Transaksi</h3>
+                        <div class="overflow-y-auto flex-1 custom-scroll pr-2">
+                            <table class="w-full text-left text-sm">
+                                <thead class="text-slate-500 border-b border-white/5 uppercase text-[10px] tracking-widest font-bold">
+                                    <tr>
+                                        <th class="pb-4">Tanggal</th>
+                                        <th class="pb-4">Kategori</th>
+                                        <th class="pb-4 text-right">Nominal</th>
+                                        <th class="pb-4 text-center">Hapus</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fullHistory" class="divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Anggaran -->
+    <div id="modalOverlay" class="fixed inset-0 bg-black/80 z-[100] hidden flex items-center justify-center p-4">
+        <div class="glass-panel p-8 w-full max-w-md border-b-4 border-fuchsia-500">
+            <h3 id="modalTitle" class="text-xl font-bold mb-6">Kelola Kategori</h3>
+            <div class="space-y-4">
+                <input type="text" id="modalCatName" placeholder="Nama Kategori (Makan, Jajan, dsb)" class="w-full p-4 rounded-xl">
+                <input type="number" id="modalCatLimit" placeholder="Limit Bulanan (Rp)" class="w-full p-4 rounded-xl">
+                <div class="flex gap-3">
+                    <button onclick="closeModal()" class="flex-1 bg-slate-800 py-3 rounded-xl font-bold">BATAL</button>
+                    <button onclick="saveCategory()" class="flex-1 btn-primary py-3 rounded-xl font-bold">SIMPAN</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // -- DATA STATE --
+        let state = {
+            user: { name: 'Juragan' },
+            transactions: [],
+            budgets: [
+                { id: 1, name: 'Makan', limit: 3000000 },
+                { id: 2, name: 'Transport', limit: 1000000 },
+                { id: 3, name: 'Gaya Hidup', limit: 500000 }
+            ],
+            editingId: null
+        };
+
+        let myCharts = { dash: null, report: null };
+
+        // -- CORE FUNCTIONS --
+        function initApp() {
+            const saved = localStorage.getItem('yuy_finance_pro_data');
+            if (saved) state = JSON.parse(saved);
+            
+            document.getElementById('displayName').innerText = state.user?.name || 'Juragan';
+            document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('id-ID', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inDate').value = today;
+            document.getElementById('outDate').value = today;
+
+            updateUI();
+            startStars();
+        }
+
+        function updateUI() {
+            localStorage.setItem('yuy_finance_pro_data', JSON.stringify(state));
+            renderStats();
+            renderDashboard();
+            renderBudgeting();
+            renderHistory();
+            populateOutSelect();
+            updateCharts();
+        }
+
+        // -- AUTH --
+        function handleLogin(e) {
+            e.preventDefault();
+            const uName = document.getElementById('userName').value.trim();
+            const pCode = document.getElementById('passCode').value;
+
+            if (pCode === '130209') {
+                state.user = { name: uName || 'Juragan' };
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').classList.remove('hidden');
+                initApp();
+            } else {
+                document.getElementById('errorMsg').classList.remove('hidden');
+                setTimeout(() => document.getElementById('errorMsg').classList.add('hidden'), 2000);
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        // -- NAVIGATION --
+        function navigate(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('nav-' + id).classList.add('active');
+
+            if (id === 'reports' || id === 'dashboard') setTimeout(updateCharts, 50);
+        }
+
+        // -- LOGIC --
+        function renderStats() {
+            let totalIn = 0, totalOut = 0;
+            state.transactions.forEach(t => {
+                if (t.type === 'in') totalIn += t.amount;
+                else totalOut += t.amount;
+            });
+            const fmt = (n) => `Rp ${n.toLocaleString('id-ID')}`;
+            document.getElementById('statIn').innerText = fmt(totalIn);
+            document.getElementById('statOut').innerText = fmt(totalOut);
+        }
+
+        function addTx(e, type) {
+            e.preventDefault();
+            const cat = type === 'in' ? document.getElementById('inCat').value : document.getElementById('outCat').value;
+            const amt = parseInt(type === 'in' ? document.getElementById('inAmt').value : document.getElementById('outAmt').value);
+            const date = type === 'in' ? document.getElementById('inDate').value : document.getElementById('outDate').value;
+
+            if (!cat || !amt) return;
+
+            state.transactions.unshift({ id: Date.now(), type, category: cat, amount: amt, date });
+            e.target.reset();
+            updateUI();
+            navigate('dashboard');
+        }
+
+        function deleteTx(id) {
+            state.transactions = state.transactions.filter(t => t.id !== id);
+            updateUI();
+        }
+
+        function renderBudgeting() {
+            const grid = document.getElementById('budgetGrid');
+            grid.innerHTML = state.budgets.map(b => {
+                const spent = state.transactions
+                    .filter(t => t.type === 'out' && t.category === b.name)
+                    .reduce((s, t) => s + t.amount, 0);
+                const prc = Math.min(100, (spent / b.limit) * 100);
+                const clr = prc >= 100 ? 'bg-rose-500' : 'bg-fuchsia-500';
+
+                return `
+                    <div class="glass-panel p-6">
+                        <div class="flex justify-between mb-4">
+                            <h4 class="font-bold">${b.name}</h4>
+                            <div class="flex gap-2 text-xs">
+                                <button onclick="editBudget(${b.id})" class="text-fuchsia-400 hover:text-white transition"><i class="fas fa-edit"></i></button>
+                                <button onclick="deleteBudget(${b.id})" class="text-slate-600 hover:text-rose-400 transition"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="w-full bg-white/5 h-2 rounded-full overflow-hidden mb-2">
+                            <div class="h-full ${clr} transition-all duration-500" style="width: ${prc}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500">
+                            <span>SISA: Rp ${(b.limit - spent).toLocaleString()}</span>
+                            <span>${prc.toFixed(0)}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function populateOutSelect() {
+            const sel = document.getElementById('outCat');
+            if (sel) {
+                sel.innerHTML = state.budgets.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+            }
+        }
+
+        function openBudgetModal() {
+            state.editingId = null;
+            document.getElementById('modalTitle').innerText = "Kategori Baru";
+            document.getElementById('modalCatName').value = "";
+            document.getElementById('modalCatLimit').value = "";
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function editBudget(id) {
+            const b = state.budgets.find(x => x.id === id);
+            state.editingId = id;
+            document.getElementById('modalCatName').value = b.name;
+            document.getElementById('modalCatLimit').value = b.limit;
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function saveCategory() {
+            const name = document.getElementById('modalCatName').value;
+            const limit = parseInt(document.getElementById('modalCatLimit').value);
+            if (!name || isNaN(limit)) return;
+
+            if (state.editingId) {
+                const i = state.budgets.findIndex(x => x.id === state.editingId);
+                state.budgets[i].name = name;
+                state.budgets[i].limit = limit;
+            } else {
+                state.budgets.push({ id: Date.now(), name, limit });
+            }
+            closeModal();
+            updateUI();
+        }
+
+        function deleteBudget(id) {
+            state.budgets = state.budgets.filter(b => b.id !== id);
+            updateUI();
+        }
+
+        function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+
+        // -- CHARTS --
+        function updateCharts() {
+            const dataMap = {};
+            state.budgets.forEach(b => dataMap[b.name] = 0);
+            state.transactions.filter(t => t.type === 'out').forEach(t => {
+                if (dataMap[t.category] !== undefined) dataMap[t.category] += t.amount;
+            });
+
+            const labels = Object.keys(dataMap).filter(k => dataMap[k] > 0);
+            const values = labels.map(k => dataMap[k]);
+            const palette = ['#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#6366f1', '#3b82f6'];
+
+            const config = {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{ data: values, backgroundColor: palette, borderWidth: 0 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } },
+                        tooltip: { callbacks: { label: (c) => ` Rp ${c.raw.toLocaleString()}` } }
+                    }
+                }
+            };
+
+            const ctxR = document.getElementById('mainPieChart');
+            if (ctxR) {
+                if (myCharts.report) myCharts.report.destroy();
+                myCharts.report = new Chart(ctxR.getContext('2d'), config);
+            }
+
+            const ctxD = document.getElementById('dashChart');
+            if (ctxD) {
+                if (myCharts.dash) myCharts.dash.destroy();
+                const dCfg = JSON.parse(JSON.stringify(config));
+                dCfg.type = 'doughnut';
+                dCfg.options.cutout = '80%';
+                dCfg.options.plugins.legend.display = false;
+                myCharts.dash = new Chart(ctxD.getContext('2d'), dCfg);
+            }
+        }
+
+        function renderDashboard() {
+            const b = document.getElementById('recentTable');
+            b.innerHTML = state.transactions.slice(0, 5).map(t => `
+                <tr class="border-b border-white/5">
+                    <td class="py-4">
+                        <p class="font-bold text-sm">${t.category}</p>
+                        <p class="text-[10px] text-slate-500">${t.date}</p>
+                    </td>
+                    <td class="py-4 text-right font-bold ${t.type === 'in' ? 'text-emerald-400' : 'text-rose-400'}">
+                        ${t.type === 'in' ? '+' : '-'} Rp ${t.amount.toLocaleString()}
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="2" class="py-10 text-center text-slate-600 italic">Belum ada aktivitas</td></tr>';
+        }
+
+        function renderHistory() {
+            const b = document.getElementById('fullHistory');
+            b.innerHTML = state.transactions.map(t => `
+                <tr>
+                    <td class="py-4 text-slate-400 font-mono text-xs">${t.date}</td>
+                    <td class="py-4 font-bold">${t.category}</td>
+                    <td class="py-4 text-right font-bold ${t.type === 'in' ? 'text-emerald-400' : 'text-rose-400'}">Rp ${t.amount.toLocaleString()}</td>
+                    <td class="py-4 text-center">
+                        <button onclick="deleteTx(${t.id})" class="text-slate-700 hover:text-rose-500 transition"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("YUY FINANCE PRO - LAPORAN", 14, 20);
+            doc.autoTable({
+                startY: 30,
+                head: [['Tanggal', 'Tipe', 'Kategori', 'Jumlah']],
+                body: state.transactions.map(t => [t.date, t.type.toUpperCase(), t.category, t.amount.toLocaleString()])
+            });
+            doc.save("YuyFinance_Laporan.pdf");
+        }
+
+        function startStars() {
+            const c = document.getElementById('star-field');
+            const ctx = c.getContext('2d');
+            let s = [];
+            function r() { c.width = window.innerWidth; c.height = window.innerHeight; }
+            class St {
+                constructor() { this.x = Math.random()*c.width; this.y = Math.random()*c.height; this.v = Math.random()*0.1; }
+                d() { ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.fillRect(this.x, this.y, 1, 1); }
+                u() { this.y -= this.v; if(this.y < 0) this.y = c.height; }
+            }
+            r();
+            for(let i=0; i<80; i++) s.push(new St());
+            function l() { ctx.clearRect(0,0,c.width,c.height); s.forEach(x=>{x.d();x.u();}); requestAnimationFrame(l); }
+            l();
+            window.onresize = r;
+        }
+    </script>
+</body>
+</html>
